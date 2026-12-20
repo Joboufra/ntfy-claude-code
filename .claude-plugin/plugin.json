@@ -1,11 +1,30 @@
 {
   "name": "ntfy",
-  "version": "0.1.0",
-  "description": "Notificaciones ntfy cuando Claude Code pide confirmación o termina una tarea",
-  "author": { "name": "Joboufra" },
-  "repository": "https://github.com/joboufra/ntfy-claude-code",
+  "displayName": "ntfy para Claude Code",
+  "version": "0.2.0",
+  "description": "Notificaciones ntfy cuando Claude Code pide confirmación, termina una tarea o alcanza el límite de uso",
+  "author": {
+    "name": "Joboufra",
+    "url": "https://github.com/Joboufra"
+  },
+  "homepage": "https://github.com/Joboufra/ntfy-claude-code#readme",
+  "repository": "https://github.com/Joboufra/ntfy-claude-code",
   "license": "MIT",
-  "keywords": ["ntfy", "notifications", "push", "hooks"],
+  "keywords": [
+    "ntfy",
+    "notifications",
+    "push",
+    "mobile",
+    "hooks"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/Joboufra/ntfy-claude-code#readme",
+  "supportUrl": "https://github.com/Joboufra/ntfy-claude-code/issues",
+  "network": {
+    "hosts": [
+      "ntfy.sh"
+    ]
+  },
   "userConfig": {
     "url": {
       "type": "string",
@@ -46,6 +65,12 @@
       "default": 3,
       "min": 1,
       "max": 5
+    },
+    "notify_limits": {
+      "type": "boolean",
+      "title": "Avisos de límite de uso",
+      "description": "Avisa al alcanzar el límite de uso y cuando se restablece",
+      "default": true
     },
     "log_enabled": {
       "type": "boolean",

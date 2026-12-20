@@ -1,6 +1,6 @@
 # ntfy para Claude Code
 
-Plugin de [Claude Code](https://code.claude.com) que envía notificaciones a un servidor [ntfy](https://ntfy.sh) cuando Claude pide una confirmación o termina una tarea. Funciona con `ntfy.sh` y con servidores propios, también con topics protegidos.
+Plugin de [Claude Code](https://code.claude.com) que envía notificaciones a un servidor [ntfy](https://ntfy.sh) cuando Claude pide una confirmación, termina una tarea o alcanza el límite de uso. Funciona con `ntfy.sh` y con servidores propios, también con topics protegidos.
 
 Es la adaptación de [ntfy-opencode](https://github.com/joboufra/ntfy-opencode) al sistema de hooks de Claude Code. No tiene dependencias; solo necesita Node `>=20` en el `PATH`.
 
@@ -24,6 +24,7 @@ Reinicia Claude Code después de instalarlo. Para añadir el token o cambiar opc
 | `auth_header` | — | Cabecera `Authorization` completa; tiene prioridad sobre `auth_token` |
 | `priority_permission` | `4` | Prioridad de las confirmaciones (1-5) |
 | `priority_done` | `3` | Prioridad del fin de tarea (1-5) |
+| `notify_limits` | `true` | Avisa al alcanzar el límite de uso y cuando se restablece |
 | `log_enabled` | `true` | Escribe el log a disco |
 | `log_file` | carpeta de datos del plugin | Ruta del log JSONL |
 | `debug` | `false` | Registra también cada evento recibido |
@@ -40,6 +41,8 @@ Reinicia Claude Code después de instalarlo. Para añadir el token o cambiar opc
 | `Elicitation` | `[claude-code] Confirmación requerida`, cuando un servidor MCP pide datos |
 | `Stop` | `[claude-code] Tarea finalizada`, con sesión, modelo y subagentes usados |
 | `StopFailure` | `[claude-code] Tarea detenida por error`, con el motivo |
+| `StopFailure` por límite de uso | `[claude-code] Límite de uso alcanzado`, con la hora del reset, y un aviso programado para esa hora |
+| `Notification` (`quota_auto_resume_*`) | Claude necesita que pulses Enter tras el reset, o ha dejado de esperar |
 
 ```text
 [claude-code] Confirmación requerida
@@ -55,6 +58,14 @@ Sesión: Refactorizar módulo
 Modelo: claude-opus-5-5 (high)
 Subagentes: Explore
 ```
+
+### Límite de uso
+
+Al alcanzar el límite de una suscripción de claude.ai, el plugin deja programado en ntfy el aviso `[claude-code] Límite restablecido`. Llega aunque el PC esté apagado, y una sola vez aunque el límite detenga varias sesiones.
+
+- El servidor ntfy necesita la caché activada y, por defecto, admite mensajes programados hasta 3 días (`message-delay-limit`). Si lo rechaza, por ejemplo con un límite semanal, el aviso del límite lo indica.
+- Si no se pudo programar, se avisa cuando Claude Code reanuda la tarea, siempre que la sesión siga abierta.
+- La continuación automática se controla en Claude Code con `autoContinueAtUsageLimit`.
 
 ### Comportamiento
 
@@ -72,7 +83,7 @@ Subagentes: Explore
 
 ## Logs
 
-Por defecto se escribe `ntfy-claude-code.log` en la carpeta del plugin dentro de `~/.claude/plugins/data/`. Entradas: `ntfy.enviado`, `envio fallido`, `topic sin configurar, no se envia nada` y, con `debug`, `event.received`.
+Por defecto se escribe `ntfy-claude-code.log` en la carpeta del plugin dentro de `~/.claude/plugins/data/`. Entradas: `ntfy.enviado`, `ntfy.programado`, `envio fallido`, `topic sin configurar, no se envia nada` y, con `debug`, `event.received`.
 
 ## Desarrollo
 
@@ -80,6 +91,13 @@ Por defecto se escribe `ntfy-claude-code.log` en la carpeta del plugin dentro de
 npm test
 claude plugin validate .
 claude --plugin-dir .
+```
+
+Para actualizar una instalación existente, reinicia Claude Code después de:
+
+```bash
+claude plugin marketplace update joboufra-ntfy
+claude plugin update ntfy@joboufra-ntfy
 ```
 
 Al subir un tag `v*`, GitHub Actions ejecuta los tests y crea la release. Actualiza antes la versión en `package.json` y en `.claude-plugin/plugin.json`.

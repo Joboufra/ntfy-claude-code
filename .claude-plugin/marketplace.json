@@ -1,12 +1,37 @@
 {
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "joboufra-ntfy",
-  "owner": { "name": "Joboufra" },
+  "owner": {
+    "name": "Joboufra",
+    "url": "https://github.com/Joboufra"
+  },
   "description": "Notificaciones ntfy para Claude Code",
   "plugins": [
     {
       "name": "ntfy",
+      "displayName": "ntfy para Claude Code",
       "source": "./",
-      "description": "Notificaciones ntfy cuando Claude Code pide confirmación o termina una tarea"
+      "description": "Notificaciones ntfy cuando Claude Code pide confirmación, termina una tarea o alcanza el límite de uso",
+      "author": {
+        "name": "Joboufra",
+        "url": "https://github.com/Joboufra"
+      },
+      "homepage": "https://github.com/Joboufra/ntfy-claude-code#readme",
+      "repository": "https://github.com/Joboufra/ntfy-claude-code",
+      "license": "MIT",
+      "keywords": [
+        "ntfy",
+        "notifications",
+        "push",
+        "mobile",
+        "hooks"
+      ],
+      "category": "productivity",
+      "tags": [
+        "ntfy",
+        "notifications",
+        "push"
+      ]
     }
   ]
 }

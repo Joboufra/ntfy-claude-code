@@ -60,6 +60,22 @@
           }
         ]
       }
+    ],
+    "Notification": [
+      {
+        "matcher": "quota_auto_resume_fired|quota_auto_resume_stale|quota_auto_resume_disabled",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/notify.js"
+            ],
+            "async": true,
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }

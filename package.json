@@ -1,6 +1,6 @@
 {
   "name": "@joboufra/ntfy-claude-code",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Plugin de Claude Code para enviar notificaciones a un servidor ntfy (self-hosted o publico).",
   "type": "module",
@@ -10,10 +10,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/joboufra/ntfy-claude-code"
+    "url": "git+https://github.com/Joboufra/ntfy-claude-code.git"
   },
   "engines": {
     "node": ">=20"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "author": "Joboufra (https://github.com/Joboufra)",
+  "homepage": "https://github.com/Joboufra/ntfy-claude-code#readme",
+  "bugs": {
+    "url": "https://github.com/Joboufra/ntfy-claude-code/issues"
+  }
 }

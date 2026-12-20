@@ -6,7 +6,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildNotification, loadOptions, readTranscript } from "../index.js";
+import { buildNotification, loadOptions, readTranscript, readUsageLimit } from "../index.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
@@ -15,6 +15,7 @@ let dir;
 let server;
 let baseUrl;
 let status;
+let rejectScheduled;
 let requests;
 
 before(async () => {
@@ -23,7 +24,7 @@ before(async () => {
     let body = "";
     for await (const chunk of req) body += chunk;
     requests.push({ method: req.method, url: req.url, headers: req.headers, body });
-    res.writeHead(status).end();
+    res.writeHead(rejectScheduled && req.headers.at ? 400 : status).end();
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}/`;
@@ -36,14 +37,16 @@ after(() => {
 
 beforeEach(() => {
   status = 200;
+  rejectScheduled = false;
   requests = [];
 });
 
 /** Ejecuta el hook como lo hace Claude Code: proceso aparte, JSON por stdin y opciones por entorno. */
-function runHook(input, options = {}) {
+function runHook(input, options = {}, dataDir = path.join(dir, "data")) {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !key.startsWith("CLAUDE_PLUGIN_")),
   );
+  env.CLAUDE_PLUGIN_DATA = dataDir;
   for (const [key, value] of Object.entries({ url: baseUrl, topic: "topic", log_enabled: false, ...options })) {
     env[`CLAUDE_PLUGIN_OPTION_${key.toUpperCase()}`] = String(value);
   }
@@ -211,6 +214,95 @@ test("StopFailure avisa con el motivo del error", () => {
   assert.equal(message, "Sesión: abc\nError: rate_limit - 429");
 });
 
+const limitEntry = (resetsAt, rateLimitType = "five_hour") => ({
+  type: "assistant",
+  apiError: "usage_limit_reached",
+  apiErrorParams: { rate_limit_info: { resetsAt, rateLimitType } },
+  message: { model: "<synthetic>", content: [{ type: "text", text: "You've hit your 5-hour limit" }] },
+});
+const limitStop = (transcript_path, extra) => ({
+  hook_event_name: "StopFailure",
+  session_id: "abc",
+  error: "rate_limit",
+  transcript_path,
+  ...extra,
+});
+const decodeTitle = ({ headers }) =>
+  Buffer.from(headers.title.match(/^=\?UTF-8\?B\?(.+)\?=$/)[1], "base64").toString();
+const inOneHour = () => Math.floor(Date.now() / 1000) + 3600;
+const notice = (type) => ({ hook_event_name: "Notification", session_id: "abc", notification_type: type });
+
+test("al alcanzar el límite avisa y programa el reset una sola vez para todas las sesiones", async () => {
+  const resetsAt = inOneHour();
+  const file = transcript("limit.jsonl", [assistant("m"), limitEntry(resetsAt)]);
+  const data = path.join(dir, "data-ok");
+  await runHook(limitStop(file), {}, data);
+  await runHook(limitStop(file, { session_id: "otra" }), {}, data);
+
+  const scheduled = requests.filter((r) => r.headers.at);
+  assert.equal(scheduled.length, 1);
+  assert.equal(scheduled[0].headers.at, String(resetsAt));
+  assert.equal(decodeTitle(scheduled[0]), "[claude-code] Límite restablecido");
+  assert.equal(scheduled[0].body, "Límite de 5 horas: ya puedes volver a usar Claude");
+
+  const immediate = requests.filter((r) => !r.headers.at);
+  assert.equal(immediate.length, 2);
+  assert.equal(decodeTitle(immediate[0]), "[claude-code] Límite de uso alcanzado");
+  assert.match(immediate[0].body, /^Sesión: abc\nLímite de 5 horas, se restablece .*\d{1,2}:\d{2}$/);
+
+  // El aviso programado ya cubre la reanudacion automatica.
+  await runHook(notice("quota_auto_resume_fired"), {}, data);
+  assert.equal(requests.length, 3);
+});
+
+test("si ntfy rechaza el aviso programado lo indica y permite reintentarlo", async () => {
+  const file = transcript("weekly.jsonl", [limitEntry(inOneHour(), "seven_day")]);
+  const data = path.join(dir, "data-fail");
+  rejectScheduled = true;
+  await runHook(limitStop(file), {}, data);
+  assert.match(requests.at(-1).body, /Límite semanal, .*\nNo se ha podido programar el aviso de reset$/);
+
+  requests = [];
+  await runHook(notice("quota_auto_resume_fired"), {}, data);
+  assert.equal(requests.length, 1, "la reanudacion avisa como respaldo");
+
+  requests = [];
+  rejectScheduled = false;
+  await runHook(limitStop(file), {}, data);
+  assert.equal(requests.filter((r) => r.headers.at).length, 1);
+});
+
+test("espera a que el límite aparezca en el transcript", async () => {
+  const file = transcript("late.jsonl", [assistant("m")]);
+  const running = runHook(limitStop(file), {}, path.join(dir, "data-late"));
+  setTimeout(() => fs.appendFileSync(file, JSON.stringify(limitEntry(inOneHour())) + "\n"), 600);
+  await running;
+  assert.equal(requests.length, 2);
+});
+
+test("notify_limits: false desactiva los avisos de límite", async () => {
+  const file = transcript("off.jsonl", [limitEntry(inOneHour())]);
+  const data = path.join(dir, "data-off");
+  await runHook(limitStop(file), { notify_limits: false }, data);
+  await runHook(notice("quota_auto_resume_stale"), { notify_limits: false }, data);
+  assert.equal(requests.length, 0);
+});
+
+test("readUsageLimit ignora límites anteriores y horas pasadas", () => {
+  const old = transcript("old.jsonl", [limitEntry(inOneHour()), assistant("m")]);
+  assert.equal(readUsageLimit(old), null);
+  const past = transcript("past.jsonl", [limitEntry(1000)]);
+  assert.equal(readUsageLimit(past).resetsAt, undefined);
+});
+
+test("los avisos que requieren al usuario usan la prioridad de confirmación", () => {
+  const stale = buildNotification(notice("quota_auto_resume_stale"), defaults);
+  assert.equal(stale.priority, 4);
+  assert.match(stale.message, /Pulsa Enter/);
+  assert.equal(buildNotification(notice("quota_auto_resume_disabled"), defaults).priority, 4);
+  assert.equal(buildNotification(notice("idle_prompt"), defaults), null);
+});
+
 test("muestra las preguntas, los planes y las solicitudes MCP", () => {
   const permission = (tool_name, tool_input) =>
     buildNotification({ hook_event_name: "PermissionRequest", session_id: "abc", tool_name, tool_input }, defaults).message;
@@ -248,5 +340,6 @@ test("los manifiestos son coherentes entre sí", () => {
     "Elicitation",
     "Stop",
     "StopFailure",
+    "Notification",
   ]);
 });
