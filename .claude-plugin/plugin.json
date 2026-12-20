@@ -1,0 +1,68 @@
+{
+  "name": "ntfy",
+  "version": "0.1.0",
+  "description": "Notificaciones ntfy cuando Claude Code pide confirmación o termina una tarea",
+  "author": { "name": "Joboufra" },
+  "repository": "https://github.com/joboufra/ntfy-claude-code",
+  "license": "MIT",
+  "keywords": ["ntfy", "notifications", "push", "hooks"],
+  "userConfig": {
+    "url": {
+      "type": "string",
+      "title": "URL de ntfy",
+      "description": "URL base del servidor ntfy",
+      "default": "https://ntfy.sh"
+    },
+    "topic": {
+      "type": "string",
+      "title": "Topic",
+      "description": "Topic de ntfy. En ntfy.sh cualquiera que lo conozca puede leerlo: usa uno difícil de adivinar",
+      "required": true
+    },
+    "auth_token": {
+      "type": "string",
+      "title": "Token",
+      "description": "Token para Authorization: Bearer <token> (opcional)",
+      "sensitive": true
+    },
+    "auth_header": {
+      "type": "string",
+      "title": "Cabecera Authorization",
+      "description": "Cabecera Authorization completa; tiene prioridad sobre el token (opcional)",
+      "sensitive": true
+    },
+    "priority_permission": {
+      "type": "number",
+      "title": "Prioridad de confirmaciones",
+      "description": "Prioridad ntfy (1-5) cuando Claude Code espera una respuesta",
+      "default": 4,
+      "min": 1,
+      "max": 5
+    },
+    "priority_done": {
+      "type": "number",
+      "title": "Prioridad de fin de tarea",
+      "description": "Prioridad ntfy (1-5) cuando termina una tarea",
+      "default": 3,
+      "min": 1,
+      "max": 5
+    },
+    "log_enabled": {
+      "type": "boolean",
+      "title": "Log a disco",
+      "description": "Escribe un log JSONL con los envíos y errores",
+      "default": true
+    },
+    "log_file": {
+      "type": "string",
+      "title": "Archivo de log",
+      "description": "Ruta del log; vacío para usar la carpeta de datos del plugin"
+    },
+    "debug": {
+      "type": "boolean",
+      "title": "Depuración",
+      "description": "Registra también en el log cada evento recibido",
+      "default": false
+    }
+  }
+}

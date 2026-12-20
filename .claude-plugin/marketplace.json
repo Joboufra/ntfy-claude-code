@@ -1,0 +1,12 @@
+{
+  "name": "joboufra-ntfy",
+  "owner": { "name": "Joboufra" },
+  "description": "Notificaciones ntfy para Claude Code",
+  "plugins": [
+    {
+      "name": "ntfy",
+      "source": "./",
+      "description": "Notificaciones ntfy cuando Claude Code pide confirmación o termina una tarea"
+    }
+  ]
+}
