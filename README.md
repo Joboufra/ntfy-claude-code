@@ -2,7 +2,7 @@
 
 Plugin de [Claude Code](https://code.claude.com) que envía notificaciones a un servidor [ntfy](https://ntfy.sh) cuando Claude pide una confirmación, termina una tarea o alcanza el límite de uso. Funciona con `ntfy.sh` y con servidores propios, también con topics protegidos.
 
-Es la adaptación de [ntfy-opencode](https://github.com/joboufra/ntfy-opencode) al sistema de hooks de Claude Code. No tiene dependencias; solo necesita Node `>=20` en el `PATH`.
+No tiene dependencias; solo necesita Node `>=20` en el `PATH`.
 
 ## Instalación
 
@@ -73,13 +73,6 @@ Al alcanzar el límite de una suscripción de claude.ai, el plugin deja programa
 - Si quedan subagentes en segundo plano, el aviso de fin se pospone hasta que acaben. Los comandos de shell en segundo plano no lo posponen.
 - Interrumpir a Claude manualmente no genera aviso.
 - El título, el modelo y los subagentes se leen del transcript de la sesión, cuyo formato es interno de Claude Code. Si cambia, esos datos se omiten y el aviso se envía igual. Sin título se usa el nombre de la carpeta.
-
-## Diferencias con ntfy-opencode
-
-- `topic` es obligatorio; antes era `opencode` por defecto.
-- No existen `priority_start` (no se usaba) ni `onError` (los hooks son procesos independientes; los errores quedan en el log).
-- Los errores de la API tienen su propio título, y las interrupciones manuales no avisan.
-- Los subagentes aparecen en su propia línea, en vez de sustituir al agente y modelo principales.
 
 ## Logs
 
